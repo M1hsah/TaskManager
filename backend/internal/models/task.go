@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"errors"
 	"time"
 )
 
@@ -15,6 +16,45 @@ type Task struct {
 
 type TaskModel struct {
 	DB *sql.DB
+}
+
+func (m *TaskModel) Get(id int) (Task, error) {
+	var t Task
+	err := m.DB.QueryRow("SELECT id, project_id, title, status, created_at FROM tasks WHERE id = $1", id).Scan(&t.ID, &t.ProjectID, &t.Title, &t.Status, &t.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Task{}, ErrNoRecord
+	}
+	if err != nil {
+		return Task{}, err
+	}
+
+	return t, nil
+}
+
+func (m *TaskModel) Update(title, status *string, id int) (Task, error) {
+	var t Task
+	task, err := m.Get(id)
+	if err != nil {
+		return Task{}, err
+	}
+	updatedTitle := task.Title
+	updatedStatus := task.Status
+	if title != nil {
+		updatedTitle = *title
+	}
+	if status != nil {
+		updatedStatus = *status
+	}
+
+	err = m.DB.QueryRow("UPDATE tasks SET title = $1, status = $2 WHERE id = $3 RETURNING id, project_id, title, status, created_at", updatedTitle, updatedStatus, id).Scan(&t.ID, &t.ProjectID, &t.Title, &t.Status, &t.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Task{}, ErrNoRecord
+	}
+	if err != nil {
+		return Task{}, err
+	}
+
+	return t, nil
 }
 
 func (m *TaskModel) GetTasksByProject(projectId int) ([]Task, error) {
@@ -53,4 +93,19 @@ func (m *TaskModel) Insert(title string, projectId int) (Task, error) {
 		return Task{}, err
 	}
 	return t, nil
+}
+
+func (m *TaskModel) Delete(id int) error {
+	res, err := m.DB.Exec("DELETE FROM tasks WHERE id = $1", id)
+	if err != nil {
+		return err
+	}
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return ErrNoRecord
+	}
+	return nil
 }

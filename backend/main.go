@@ -54,7 +54,10 @@ func main() {
 	mux.HandleFunc("POST /projects", app.createProjectHandler)
 	mux.HandleFunc("PATCH /projects/{id}", app.updateProjectHandler)
 	mux.HandleFunc("DELETE /projects/{id}", app.deleteProjectHandler)
+	mux.HandleFunc("GET /tasks/{id}", app.getTaskHandler)
 	mux.HandleFunc("GET /projects/{projectId}/tasks", app.getTasksHandler)
 	mux.HandleFunc("POST /projects/{projectId}/tasks", app.createTaskHandler)
+	mux.HandleFunc("PATCH /tasks/{id}", app.updateTaskHandler)
+	mux.HandleFunc("DELETE /tasks/{id}", app.deleteTaskHandler)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
